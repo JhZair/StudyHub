@@ -53,19 +53,19 @@ El proyecto se evolucionó en este curso aplicando **DDD**, **Clean Code**, **SO
 flowchart LR
     E((Estudiante))
     V((Visitante))
-    
-    V --> UC1 [Registrarse]
-    V --> UC2 [Iniciar sesión]
-    E --> UC3 [Rendir simulacro por curso]
-    E --> UC4 [Jugar trivia]
-    E --> UC5 [Consultar sus puntajes]
-    E --> UC6 [Subir recurso de estudio]
-    E --> UC7 [Descargar recursos]
-    E --> UC8 [Ver su perfil]
-    E --> UC9 [Explorar el grafo de cursos]
-    E --> UC10 [Cerrar sesión]
-    
-    UC3 -. incluye .-> UC11 [Guardar puntaje]
+
+    V --> UC1[Registrarse]
+    V --> UC2[Iniciar sesión]
+    E --> UC3[Rendir simulacro por curso]
+    E --> UC4[Jugar trivia]
+    E --> UC5[Consultar sus puntajes]
+    E --> UC6[Subir recurso de estudio]
+    E --> UC7[Descargar recursos]
+    E --> UC8[Ver su perfil]
+    E --> UC9[Explorar el grafo de cursos]
+    E --> UC10[Cerrar sesión]
+
+    UC3 -. incluye .-> UC11[Guardar puntaje]
 ```
 
 | Funcionalidad | Ruta | Descripción |
@@ -142,51 +142,57 @@ Cada entidad valida sus reglas de negocio (invariantes) en su constructor y lanz
 **Patrón:** MVC + módulos por dominio (DDD) + capas.
 
 ```mermaid
-flowchart LR
-    FE["Frontend<br/>React 19+ Vite"] -->|REST / JSON| BE
-    
-    subgraph BE ["Backend Node.js + Express 5"]
-        direction TB
-        C[Controller<br/>rutas HTTP] --> S [Service<br/>lógica de aplicación]
-        S --> R[Repository<br/>SQL con mysql2]
-        S --> M[model<br/>entidad + contrato]
-        R -. implementa .-> M
-        R --> DB[(MySQL 8)]
+flowchart TB
+    subgraph backend_src["backend/src"]
+        direction LR
+        subgraph usuario["usuario"]
+            U1[AuthController] --> U2[UsuarioService]
+            U2 --> U3[UsuarioRepository]
+            U2 --> U4["model: Usuario, IUsuarioRepository"]
+        end
+
+        subgraph curso["curso"]
+            C1[CursoController] --> C2[CursoService]
+            C2 --> C3[CursoRepository]
+            C2 --> C4["model: Curso, ICursoRepository"]
+        end
+
+        subgraph recurso["recurso"]
+            R1[RecursoController] --> R2[RecursoService]
+            R2 --> R3[RecursoRepository]
+            R2 --> R4["model: Recurso, IRecursoRepository"]
+            R1 --> R5[uploadConfig]
+        end
+
+        subgraph simulacro["simulacro"]
+            S1[SimulacroController] --> S2[SimulacroService]
+            S2 --> S3[SimulacroRepository]
+            S2 --> S4["model: Simulacro, ISimulacroRepository"]
+        end
+    end
+
+    subgraph shared["shared"]
+        SH[manejadorErrores]
+    end
+
+    subgraph config["config"]
+        CF[database]
     end
 ```
 
 ### Diagrama de paquetes
 
 ```mermaid
-flowchart TB
-    subgraph backend/src
-        direction LR
-        subgraph usuario
-            U1 [AuthController] --> U2 [UsuarioService] --> U3 [UsuarioRepository]
-            U2 --> U4 [model: Usuario, IUsuarioRepository]
-        end
-        subgraph curso
-            C1 [CursoController] --> C2 [CursoService] --> C3 [CursoRepository]
-            C2 --> C4 [model: Curso, ICursoRepository]
-        end
-        subgraph recurso
-            R1 [RecursoController] --> R2 [RecursoService] --> R3 [RecursoRepository]
-            R2 --> R4 [model: Recurso, IRecursoRepository]
-            R1 --> R5 [uploadConfig]
-        end
-        subgraph simulacro
-            S1 [SimulacroController] --> S2 [SimulacroService] --> S3 [SimulacroRepository]
-            S2 --> S4 [model: Simulacro, ISimulacroRepository]
-        end
-    end
-
-    subgraph shared
-        SH[manejadorErrores]
-    end
-
-    subgraph config
-        CF[database]
-    end
+flowchart LR
+    A[Commit en development] --> B[Construcción]
+    B --> C[SonarQube]
+    C --> D[Unitarias]
+    D --> E[Despliegue Docker]
+    E --> F[Selenium]
+    F --> G[API Newman]
+    G --> H[JMeter]
+    H --> I[OWASP ZAP]
+    I --> J[Gestión de issues]
 ```
 
 ### Prácticas de desarrollo
