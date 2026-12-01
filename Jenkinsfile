@@ -6,6 +6,8 @@ pipeline {
     FRONTEND_URL = 'http://localhost:5173'
     API_URL = 'http://localhost:3000'
     JMETER = "${env.HOME}/apache-jmeter-5.6.3/bin/jmeter"
+    // sonar-scanner lee SONAR_HOST_URL y SONAR_TOKEN del entorno: no van en el comando ni en el log
+    SONAR_HOST_URL = "${env.SONAR_HOST}"
   }
   stages {
     stage('Construccion automatica') {
@@ -22,7 +24,7 @@ pipeline {
       steps {
         catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
           sh 'cd backend && npm run coverage'
-          sh 'sonar-scanner -Dsonar.host.url=$SONAR_HOST -Dsonar.token=$SONAR_TOKEN'
+          sh 'sonar-scanner'
         }
       }
     }
