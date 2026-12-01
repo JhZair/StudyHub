@@ -23,7 +23,9 @@ class SimulacroService {
     return this.simulacroRepository.save(simulacro);
   }
 
-  // Fix #41: Guardar puntaje de intento
+  // Fix #41: Guardar puntaje de intento.
+  // El intento es una nueva fila de simulacros_examenes que copia duracion, preguntas e id_curso
+  // del simulacro rendido (id_simulacro = su id_examen) con el puntaje del usuario.
   async guardarPuntaje(datosPuntaje) {
     const { id_usuario, id_simulacro, puntaje } = datosPuntaje || {};
 
@@ -34,7 +36,25 @@ class SimulacroService {
       throw errorDeNegocio('VALIDACION', 'El puntaje debe ser un número válido');
     }
 
-    return await this.simulacroRepository.guardarPuntaje(null, id_usuario, id_simulacro, puntaje);
+    const simulacro = await this.simulacroRepository.findById(id_simulacro);
+    if (!simulacro) {
+      throw errorDeNegocio('NO_ENCONTRADO', 'El simulacro no existe');
+    }
+
+    let intento;
+    try {
+      intento = new Simulacro({
+        duracion: simulacro.duracion,
+        preguntas: simulacro.preguntas,
+        puntaje,
+        id_curso: simulacro.id_curso,
+        id_usuario
+      });
+    } catch (err) {
+      throw errorDeNegocio('VALIDACION', err.message);
+    }
+
+    return this.simulacroRepository.save(intento);
   }
 
   // Fix #41: Obtener historial de puntajes por usuario

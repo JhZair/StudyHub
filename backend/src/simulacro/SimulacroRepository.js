@@ -32,21 +32,14 @@ class SimulacroRepository extends ISimulacroRepository {
     }
   }
 
-  async guardarPuntaje(idPuntaje, idUsuario, idSimulacro, puntaje, fecha = new Date()) {
-    const fechaSql = fecha instanceof Date ? fecha.toISOString().slice(0, 19).replace('T', ' ') : fecha;
-    const query = `
-      INSERT INTO simulacros_examenes (id_usuario, id_simulacro, puntaje, fecha)
-      VALUES (?, ?, ?, ?)
-    `;
-    const [result] = await this.db.query(query, [idUsuario, idSimulacro, puntaje, fechaSql]);
-    return result;
-  }
-
+  // Historial de intentos del usuario con el nombre del curso, del mas reciente al mas antiguo
   async obtenerPuntajesPorUsuario(idUsuario) {
     const query = `
-      SELECT * FROM simulacros_examenes 
-      WHERE id_usuario = ? 
-      ORDER BY fecha DESC
+      SELECT s.*, c.nombre AS nombre_curso
+      FROM simulacros_examenes s
+      JOIN curso c ON c.id_curso = s.id_curso
+      WHERE s.id_usuario = ?
+      ORDER BY s.fecha_realizacion DESC
     `;
     const [rows] = await this.db.query(query, [idUsuario]);
     return rows;

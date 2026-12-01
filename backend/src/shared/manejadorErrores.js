@@ -1,7 +1,9 @@
 const STATUS_POR_CODIGO = {
   VALIDACION: 400,
   EMAIL_DUPLICADO: 400,
-  CREDENCIALES_INVALIDAS: 401
+  CREDENCIALES_INVALIDAS: 401,
+  REFERENCIA_INVALIDA: 400,
+  NO_ENCONTRADO: 404
 };
 
 // Traduce los errores de negocio (err.codigo) a respuestas HTTP.

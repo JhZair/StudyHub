@@ -845,7 +845,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('responde 201', () => pm.response.to.have.status(201));"
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "      const intento = pm.response.json();",
+                  "      pm.test('guarda un intento del usuario con el puntaje enviado', () => {",
+                  "        pm.expect(intento.id_examen).to.be.a('number');",
+                  "        pm.expect(intento.id_usuario).to.eql(pm.collectionVariables.get('idUsuario'));",
+                  "        pm.expect(intento.puntaje).to.eql(12);",
+                  "        pm.expect(intento.id_curso).to.eql(1);",
+                  "      });",
+                  "      pm.collectionVariables.set('idIntento', intento.id_examen);"
                 ]
               }
             }
@@ -873,6 +881,51 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"id_usuario\": {{idUsuario}},\n  \"id_simulacro\": 1,\n  \"puntaje\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Guardar puntaje de un simulacro inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                  "      pm.test('el error es \"El simulacro no existe\"', () => pm.expect(pm.response.json().error).to.eql('El simulacro no existe'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulacros/puntajes/guardar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "simulacros",
+                "puntajes",
+                "guardar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_usuario\": {{idUsuario}},\n  \"id_simulacro\": 999999,\n  \"puntaje\": 12\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -935,7 +988,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('responde 200', () => pm.response.to.have.status(200));",
-                  "      pm.test('devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                  "      const puntajes = pm.response.json();",
+                  "      pm.test('incluye el intento guardado con el nombre del curso', () => {",
+                  "        const intento = puntajes.find((p) => p.id_examen === pm.collectionVariables.get('idIntento'));",
+                  "        pm.expect(intento).to.include({ puntaje: 12, nombre_curso: 'Matemáticas I' });",
+                  "      });",
+                  "      pm.test('todos los intentos son del usuario', () => puntajes.forEach((p) => pm.expect(p.id_usuario).to.eql(pm.collectionVariables.get('idUsuario'))));"
                 ]
               }
             }

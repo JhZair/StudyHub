@@ -1,5 +1,6 @@
 const SimulacroRepository = require('../../src/simulacro/SimulacroRepository');
 const Simulacro = require('../../src/simulacro/model/Simulacro');
+const { columnasInexistentes } = require('../helpers/esquemaSql');
 
 describe('SimulacroRepository', () => {
   let db;
@@ -80,5 +81,38 @@ describe('SimulacroRepository', () => {
     );
     expect(simulacroGuardado).toBeInstanceOf(Simulacro);
     expect(simulacroGuardado.id_examen).toBe(5);
+  });
+
+  test('obtenerPuntajesPorUsuario filtra por usuario, ordena por fecha_realizacion e incluye el nombre del curso', async () => {
+    // Arrange
+    const filas = [{ ...filaSimulacro1(), nombre_curso: 'Matemáticas I' }];
+    db.query.mockResolvedValue([filas]);
+
+    // Act
+    const puntajes = await repository.obtenerPuntajesPorUsuario(2);
+
+    // Assert
+    const [sql, parametros] = db.query.mock.calls[0];
+    expect(parametros).toEqual([2]);
+    expect(sql).toMatch(/JOIN curso/i);
+    expect(sql).toMatch(/nombre AS nombre_curso/i);
+    expect(sql).toMatch(/ORDER BY \w+\.fecha_realizacion DESC/i);
+    expect(puntajes).toEqual(filas);
+  });
+
+  test('las consultas solo usan columnas que existen en simulacros_examenes', async () => {
+    // Arrange
+    db.query.mockResolvedValue([[]]);
+    db.query.mockResolvedValueOnce([[filaSimulacro1()]]);
+
+    // Act
+    await repository.findById(1);
+    await repository.obtenerPuntajesPorUsuario(1);
+    db.query.mockResolvedValueOnce([{ insertId: 7 }]);
+    await repository.save(filaSimulacro2());
+
+    // Assert
+    const consultas = db.query.mock.calls.map(([sql]) => sql);
+    consultas.forEach((sql) => expect(columnasInexistentes(sql, 'simulacros_examenes')).toEqual([]));
   });
 });

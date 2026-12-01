@@ -261,6 +261,7 @@ paths:
     post:
       tags: [Simulacros]
       summary: Guardar el puntaje de un intento
+      description: Registra un nuevo intento del usuario sobre el simulacro `id_simulacro` (su `id_examen`).
       operationId: guardarPuntaje
       requestBody:
         required: true
@@ -272,19 +273,25 @@ paths:
               properties:
                 id_usuario: { type: integer, example: 1 }
                 id_simulacro: { type: integer, example: 1 }
-                puntaje: { type: number, example: 12 }
+                puntaje: { type: integer, minimum: 0, maximum: 100, example: 12 }
       responses:
         '201':
-          description: Puntaje guardado
+          description: Intento guardado (copia duracion, preguntas e id_curso del simulacro rendido)
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ResultadoInsercion' }
+              schema: { $ref: '#/components/schemas/Simulacro' }
         '400':
-          description: Faltan ids o el puntaje no es un numero
+          description: Faltan ids, el puntaje no es un entero entre 0 y 100 o el usuario no existe
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: El id_usuario e id_simulacro son obligatorios }
+        '404':
+          description: El simulacro rendido no existe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: El simulacro no existe }
         '500': { $ref: '#/components/responses/ErrorServidor' }
 
   /api/simulacros/puntajes/usuario/{id}:
@@ -299,12 +306,17 @@ paths:
           schema: { type: integer, minimum: 1 }
       responses:
         '200':
-          description: Puntajes del usuario
+          description: Intentos del usuario, del mas reciente al mas antiguo
           content:
             application/json:
               schema:
                 type: array
-                items: { type: object, additionalProperties: true }
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/Simulacro'
+                    - type: object
+                      properties:
+                        nombre_curso: { type: string, example: Matemáticas I }
         '500': { $ref: '#/components/responses/ErrorServidor' }
 
   /api/recursos:
