@@ -1,10 +1,15 @@
 pipeline {
   agent any
   triggers { pollSCM('H/2 * * * *') }
-  environment { CI = 'true' }
+  environment {
+    CI = 'true'
+    FRONTEND_URL = 'http://localhost:5173'
+    API_URL = 'http://localhost:3000'
+  }
   stages {
     stage('Construccion automatica') {
       steps {
+        sh 'rm -rf reports && mkdir -p reports'
         sh 'npm ci'
         sh 'cd backend && npm ci'
         sh 'npm run lint'
@@ -22,27 +27,66 @@ pipeline {
     }
     stage('Pruebas unitarias (Jest + Vitest)') {
       steps {
-        sh 'cd backend && npm test'
-        sh 'npx vitest run'
+        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+          sh 'cd backend && npm test'
+          sh 'npx vitest run'
+        }
       }
     }
-    stage('Pruebas funcionales (Selenium)') { steps { echo 'Pendiente: requiere el entorno Docker levantado' } }
+    stage('Despliegue / entorno de pruebas (Docker)') {
+      steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+          sh 'docker compose up -d --build'
+          // Espera hasta 2 minutos a que la API y el frontend respondan
+          sh '''
+            for i in $(seq 1 60); do
+              if curl -sf -o /dev/null "$API_URL/api/cursos" && curl -sf -o /dev/null "$FRONTEND_URL/"; then
+                echo "Entorno listo tras $i intentos"
+                exit 0
+              fi
+              sleep 2
+            done
+            docker compose ps
+            docker compose logs --tail=50 backend
+            exit 1
+          '''
+        }
+      }
+    }
+    stage('Pruebas funcionales (Selenium)') { steps { echo 'Pendiente' } }
     stage('Pruebas de API (Postman/Newman)') { steps { echo 'Pendiente' } }
     stage('Pruebas de rendimiento (JMeter)') { steps { echo 'Pendiente' } }
     stage('Pruebas de seguridad (OWASP ZAP)') { steps { echo 'Pendiente' } }
     stage('Gestion de issues') { steps { echo 'Commits vinculados a issues con Fix #N en GitHub Projects' } }
-    stage('Despliegue (Docker)') {
-      steps {
-        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
-          script {
-            if (fileExists('docker-compose.yml')) {
-              sh 'docker compose up -d --build'
-            } else {
-              echo 'Pendiente: docker-compose.yml aun no existe'
-            }
-          }
-        }
-      }
+  }
+  post {
+    always {
+      archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
     }
+    failure { script { crearIssueDeBuild() } }
+    unstable { script { crearIssueDeBuild() } }
+  }
+}
+
+// Abre un issue en GitHub para que el equipo reciba la notificacion del build fallido
+def crearIssueDeBuild() {
+  def estado = currentBuild.currentResult
+  writeFile file: 'reports/issue-build.md', text: """El build #${env.BUILD_NUMBER} de Jenkins termino en estado **${estado}**.
+
+- Build: ${env.BUILD_URL}
+- Consola: ${env.BUILD_URL}console
+- Commit: ${env.GIT_COMMIT ?: 'desconocido'}
+
+Revisar las etapas en rojo y los reportes archivados en el build.
+
+@JhZair
+"""
+  try {
+    sh """gh issue create --repo JhZair/StudyHub \
+      --title 'Jenkins: build #${env.BUILD_NUMBER} en estado ${estado}' \
+      --label bug \
+      --body-file reports/issue-build.md"""
+  } catch (err) {
+    echo "No se pudo crear el issue en GitHub: ${err}"
   }
 }

@@ -1,3 +1,6 @@
+-- El cliente mysql del contenedor lee el script como latin1 si no se indica
+SET NAMES utf8mb4;
+
 DROP TABLE IF EXISTS simulacros_examenes;
 DROP TABLE IF EXISTS recursos;
 DROP TABLE IF EXISTS curso;
