@@ -1,5 +1,6 @@
 const RecursoRepository = require('../../src/recurso/RecursoRepository');
 const Recurso = require('../../src/recurso/model/Recurso');
+const { columnasInexistentes } = require('../helpers/esquemaSql');
 
 describe('Repositorio: RecursoRepository', () => {
     let mockDb;
@@ -66,5 +67,32 @@ describe('Repositorio: RecursoRepository', () => {
             ])
         );
         expect(resultado).toEqual(insertResult);
+    });
+
+    test('save guarda la ruta del archivo subido en la columna archivo', async () => {
+        // Arrange
+        mockDb.query.mockResolvedValue([{ insertId: 8, affectedRows: 1 }]);
+        const recurso = new Recurso({ titulo: 'Guía', id_curso: 1, id_usuario: 1, url: '/uploads/123-456.pdf' });
+
+        // Act
+        await repositorio.save(recurso);
+
+        // Assert
+        const [sql, parametros] = mockDb.query.mock.calls[0];
+        const columnas = sql.match(/INSERT INTO recursos\s*\(([^)]*)\)/i)[1].split(',').map((c) => c.trim());
+        expect(parametros[columnas.indexOf('archivo')]).toBe('/uploads/123-456.pdf');
+    });
+
+    test('las consultas solo usan columnas que existen en recursos', async () => {
+        // Arrange
+        mockDb.query.mockResolvedValue([{ insertId: 9, affectedRows: 1 }]);
+        const recurso = new Recurso({ titulo: 'Guía', id_curso: 1, id_usuario: 1, url: '/uploads/a.pdf' });
+
+        // Act
+        await repositorio.save(recurso);
+
+        // Assert
+        const [sql] = mockDb.query.mock.calls[0];
+        expect(columnasInexistentes(sql, 'recursos')).toEqual([]);
     });
 });

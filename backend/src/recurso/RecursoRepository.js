@@ -12,8 +12,9 @@ class RecursoRepository extends IRecursoRepository {
     }
 
     async save(recurso) {
+        // La ruta del archivo subido (recurso.url) se guarda en la columna archivo
         const query = `
-            INSERT INTO recursos (titulo, descripcion, id_curso, id_usuario, url) 
+            INSERT INTO recursos (titulo, descripcion, id_curso, id_usuario, archivo) 
             VALUES (?, ?, ?, ?, ?)
         `;
         const params = [

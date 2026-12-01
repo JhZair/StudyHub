@@ -1065,7 +1065,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('responde 201', () => pm.response.to.have.status(201));"
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "      pm.test('devuelve el id del recurso creado', () => pm.expect(pm.response.json().insertId).to.be.a('number'));",
+                  "      pm.collectionVariables.set('idRecurso', pm.response.json().insertId);"
                 ]
               }
             }
@@ -1111,6 +1113,69 @@
                   "type": "file",
                   "src": "e2e/fixtures/prueba.pdf"
                 }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recurso subido en la lista",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      const recurso = pm.response.json().find((r) => r.id_recurso === pm.collectionVariables.get('idRecurso'));",
+                  "      pm.test('aparece con su titulo, usuario y la ruta del archivo', () => {",
+                  "        pm.expect(recurso).to.include({ titulo: 'Recurso Newman', id_usuario: pm.collectionVariables.get('idUsuario') });",
+                  "        pm.expect(recurso.archivo).to.match(/^\\/uploads\\/.+\\.pdf$/);",
+                  "      });",
+                  "      pm.collectionVariables.set('archivoSubido', recurso.archivo.replace('/uploads/', ''));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recursos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recursos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Descargar archivo subido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      pm.test('devuelve el PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/uploads/{{archivoSubido}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "uploads",
+                "{{archivoSubido}}"
               ]
             }
           }
