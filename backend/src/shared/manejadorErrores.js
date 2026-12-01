@@ -3,7 +3,8 @@ const STATUS_POR_CODIGO = {
   EMAIL_DUPLICADO: 400,
   CREDENCIALES_INVALIDAS: 401,
   REFERENCIA_INVALIDA: 400,
-  NO_ENCONTRADO: 404
+  NO_ENCONTRADO: 404,
+  CURSO_DUPLICADO: 400
 };
 
 // Traduce los errores de negocio (err.codigo) a respuestas HTTP.

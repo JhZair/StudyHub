@@ -27,7 +27,8 @@ describe('manejadorErrores', () => {
     ['EMAIL_DUPLICADO', 400, 'Correo ya registrado'],
     ['CREDENCIALES_INVALIDAS', 401, 'Credenciales inválidas'],
     ['REFERENCIA_INVALIDA', 400, 'El curso o el usuario no existe'],
-    ['NO_ENCONTRADO', 404, 'El simulacro no existe']
+    ['NO_ENCONTRADO', 404, 'El simulacro no existe'],
+    ['CURSO_DUPLICADO', 400, 'Ya existe un curso con ese nombre']
   ])('traduce %s a %i con el mensaje del error', (codigo, status, mensaje) => {
     // Arrange
     const res = crearRes();

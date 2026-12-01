@@ -209,11 +209,13 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Curso' }
         '400':
-          description: Nombre o area no validos
+          description: Nombre o area no validos, o ya existe un curso con ese nombre
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: El nombre es obligatorio }
+              examples:
+                sinNombre: { value: { error: El nombre es obligatorio } }
+                duplicado: { value: { error: Ya existe un curso con ese nombre } }
         '500': { $ref: '#/components/responses/ErrorServidor' }
 
   /api/simulacros:
