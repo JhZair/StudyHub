@@ -31,3 +31,5 @@ dist-ssr
 e2e/node_modules
 
 .scannerwork
+# Reportes del pipeline de Jenkins
+reports

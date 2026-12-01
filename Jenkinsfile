@@ -53,7 +53,18 @@ pipeline {
         }
       }
     }
-    stage('Pruebas funcionales (Selenium)') { steps { echo 'Pendiente' } }
+    stage('Pruebas funcionales (Selenium)') {
+      environment {
+        JEST_JUNIT_OUTPUT_DIR = '../reports/e2e'
+        JEST_JUNIT_OUTPUT_NAME = 'selenium.xml'
+      }
+      steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+          // Chrome headless contra el entorno Docker (frontend :5173, API :3000)
+          sh 'cd e2e && npm ci && npm run test:ci'
+        }
+      }
+    }
     stage('Pruebas de API (Postman/Newman)') { steps { echo 'Pendiente' } }
     stage('Pruebas de rendimiento (JMeter)') { steps { echo 'Pendiente' } }
     stage('Pruebas de seguridad (OWASP ZAP)') { steps { echo 'Pendiente' } }
@@ -61,6 +72,7 @@ pipeline {
   }
   post {
     always {
+      junit allowEmptyResults: true, testResults: 'reports/e2e/*.xml'
       archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
     }
     failure { script { crearIssueDeBuild() } }
