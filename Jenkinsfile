@@ -92,7 +92,14 @@ pipeline {
         }
       }
     }
-    stage('Gestion de issues') { steps { echo 'Commits vinculados a issues con Fix #N en GitHub Projects' } }
+    stage('Gestion de issues') {
+      steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+          // Issues que cierran los commits del build (Fix #N) y bugs abiertos, consultados con gh
+          sh 'DESDE="${GIT_PREVIOUS_SUCCESSFUL_COMMIT:-}" HASTA="${GIT_COMMIT:-HEAD}" ./scripts-ci/reporte-issues.sh'
+        }
+      }
+    }
   }
   post {
     always {
