@@ -85,7 +85,13 @@ pipeline {
         }
       }
     }
-    stage('Pruebas de seguridad (OWASP ZAP)') { steps { echo 'Pendiente' } }
+    stage('Pruebas de seguridad (OWASP ZAP)') {
+      steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+          sh 'rm -rf reports/zap && ./seguridad/zap-baseline.sh'
+        }
+      }
+    }
     stage('Gestion de issues') { steps { echo 'Commits vinculados a issues con Fix #N en GitHub Projects' } }
   }
   post {
