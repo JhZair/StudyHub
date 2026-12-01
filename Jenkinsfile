@@ -5,6 +5,7 @@ pipeline {
     CI = 'true'
     FRONTEND_URL = 'http://localhost:5173'
     API_URL = 'http://localhost:3000'
+    JMETER = "${env.HOME}/apache-jmeter-5.6.3/bin/jmeter"
   }
   stages {
     stage('Construccion automatica') {
@@ -72,7 +73,18 @@ pipeline {
         }
       }
     }
-    stage('Pruebas de rendimiento (JMeter)') { steps { echo 'Pendiente' } }
+    stage('Pruebas de rendimiento (JMeter)') {
+      steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+          sh 'rm -rf reports/jmeter && mkdir -p reports/jmeter'
+          sh '''"$JMETER" -n -t perf/StudyHub-CI.jmx \\
+            -Jhost=localhost -Jpuerto=3000 -Jusuarios=50 -Jrampup=10 -Jiteraciones=5 \\
+            -l reports/jmeter/resultados.jtl -j reports/jmeter/jmeter.log \\
+            -e -o reports/jmeter/html'''
+          sh 'node perf/verificar-resultados.js reports/jmeter/html'
+        }
+      }
+    }
     stage('Pruebas de seguridad (OWASP ZAP)') { steps { echo 'Pendiente' } }
     stage('Gestion de issues') { steps { echo 'Commits vinculados a issues con Fix #N en GitHub Projects' } }
   }
