@@ -113,24 +113,10 @@ pipeline {
   }
 }
 
-// Abre un issue en GitHub para que el equipo reciba la notificacion del build fallido
+// Abre un issue en GitHub asignado a los demas integrantes para que reciban la notificacion
 def crearIssueDeBuild() {
-  def estado = currentBuild.currentResult
-  writeFile file: 'reports/issue-build.md', text: """El build #${env.BUILD_NUMBER} de Jenkins termino en estado **${estado}**.
-
-- Build: ${env.BUILD_URL}
-- Consola: ${env.BUILD_URL}console
-- Commit: ${env.GIT_COMMIT ?: 'desconocido'}
-
-Revisar las etapas en rojo y los reportes archivados en el build.
-
-@JhZair
-"""
   try {
-    sh """gh issue create --repo JhZair/StudyHub \
-      --title 'Jenkins: build #${env.BUILD_NUMBER} en estado ${estado}' \
-      --label bug \
-      --body-file reports/issue-build.md"""
+    sh "ESTADO=${currentBuild.currentResult} ./scripts-ci/crear-issue-build.sh"
   } catch (err) {
     echo "No se pudo crear el issue en GitHub: ${err}"
   }
