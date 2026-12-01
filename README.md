@@ -2,7 +2,7 @@
 
 Plataforma web donde los estudiantes universitarios practican con simulacros de examen por curso y comparten recursos de estudio.
 
-* **Aplicación publicada:** [https://studyhubfrontend-5pmm.onrender.com](https://studyhubfrontend-5pmm.onrender.com)
+* **Aplicación publicada:** <https://studyhubfrontend-5pmm.onrender.com>
 * **Curso:** Ingeniería de Software II
 * **Universidad:** Universidad Católica San Pablo (2026)
 * **Docente:** DSc. Edgar Sarmiento Calisaya
@@ -25,7 +25,7 @@ Plataforma web donde los estudiantes universitarios practican con simulacros de 
 
 ## 1. Equipo
 
-
+**Nombre del equipo:** [nombre del equipo]
 
 | Integrante | Usuario de GitHub | Módulos a cargo |
 | :--- | :--- | :--- |
@@ -85,39 +85,39 @@ flowchart LR
 ```mermaid
 classDiagram
     class Usuario {
-        id_usuario
-        nombre
-        email
-        password
-        universidad
-        fecha_registro
-        ultimo_acceso
+        +id_usuario
+        +nombre
+        +email
+        +password
+        +universidad
+        +fecha_registro
+        +ultimo_acceso
     }
 
     class Curso {
-        id_curso
-        nombre
-        area
+        +id_curso
+        +nombre
+        +area
     }
 
     class Recurso {
-        id
-        titulo
-        descripcion
-        url
-        fecha_creacion
-        id_curso
-        id_usuario
+        +id
+        +titulo
+        +descripcion
+        +url
+        +fecha_creacion
+        +id_curso
+        +id_usuario
     }
 
     class Simulacro {
-        id_examen
-        duracion
-        preguntas
-        puntaje
-        fecha_realizacion
-        id_curso
-        id_usuario
+        +id_examen
+        +duracion
+        +preguntas
+        +puntaje
+        +fecha_realizacion
+        +id_curso
+        +id_usuario
     }
 
     Usuario "1" --> "*" Recurso : sube
@@ -140,6 +140,22 @@ Cada entidad valida sus reglas de negocio (invariantes) en su constructor y lanz
 ## 5. Arquitectura
 
 **Patrón:** MVC + módulos por dominio (DDD) + capas.
+
+```mermaid
+flowchart LR
+    FE["Frontend<br/>React 19+ Vite"] -->|REST / JSON| BE
+
+    subgraph BE ["Backend Node.js + Express 5"]
+        direction TB
+        C[Controller<br/>rutas HTTP] --> S[Service<br/>lógica de aplicación]
+        S --> R[Repository<br/>SQL con mysql2]
+        S --> M[model<br/>entidad + contrato]
+        R -. implementa .-> M
+        R --> DB[(MySQL 8)]
+    end
+```
+
+### Diagrama de paquetes
 
 ```mermaid
 flowchart TB
@@ -180,21 +196,6 @@ flowchart TB
     end
 ```
 
-### Diagrama de paquetes
-
-```mermaid
-flowchart LR
-    A[Commit en development] --> B[Construcción]
-    B --> C[SonarQube]
-    C --> D[Unitarias]
-    D --> E[Despliegue Docker]
-    E --> F[Selenium]
-    F --> G[API Newman]
-    G --> H[JMeter]
-    H --> I[OWASP ZAP]
-    I --> J[Gestión de issues]
-```
-
 ### Prácticas de desarrollo
 
 | Práctica | Cómo se aplica |
@@ -224,11 +225,11 @@ La especificación completa está en formato OpenAPI en `docs/api/openapi.yaml`.
 | | | `POST /api/cursos` | `nombre`, `area` | 201, 400 |
 | **Recurso** | Material de estudio | `GET /api/recursos` | | 200 |
 | | | `POST /api/recursos` | multipart: `titulo`, `descripcion`, `id_curso`, `id_usuario`, `archivo` | 201, 400 |
-| **Simulacro**| Exámenes y puntajes | `GET /api/simulacros` | | 200 |
+| **Simulacro** | Exámenes y puntajes | `GET /api/simulacros` | | 200 |
 | | | `POST /api/simulacros` | `duracion`, `preguntas`, `puntaje`, `id_curso`, `id_usuario` | 201, 400 |
 | | | `POST /api/simulacros/puntajes/guardar` | `id_usuario`, `id_simulacro`, `puntaje` | 201, 400 |
 | | | `GET /api/simulacros/puntajes/usuario/:id` | `id` | 200, 400 |
-| **Metadatos**| Grafo de cursos | `GET /rdf` | | 200 (RDF/XML) |
+| **Metadatos** | Grafo de cursos | `GET /rdf` | | 200 (RDF/XML) |
 
 ---
 
@@ -238,15 +239,15 @@ El pipeline está definido como código en `Jenkinsfile`. Jenkins consulta el re
 
 ```mermaid
 flowchart LR
-    A[Commit en development] --> B [Construcción]
-    B --> C [SonarQube]
-    C --> D [Unitarias]
-    D --> E [Despliegue Docker]
-    E --> F [Selenium]
-    F --> G [API Newman]
-    G --> H [JMeter]
-    H --> I [OWASP ZAP]
-    I --> J [Gestión de issues]
+    A[Commit en development] --> B[Construcción]
+    B --> C[SonarQube]
+    C --> D[Unitarias]
+    D --> E[Despliegue Docker]
+    E --> F[Selenium]
+    F --> G[API Newman]
+    G --> H[JMeter]
+    H --> I[OWASP ZAP]
+    I --> J[Gestión de issues]
 ```
 
 | Etapa | Herramienta | Qué hace | Estado |
