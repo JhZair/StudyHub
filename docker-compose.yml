@@ -19,6 +19,8 @@ services:
       DB_NAME: studyhub
       PORT: 3000
       SESSION_SECRET: secreto_docker
+    volumes:
+      - ./docs/api:/docs/api:ro
     ports:
       - "3000:3000"
     depends_on:

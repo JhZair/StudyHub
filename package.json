@@ -15,6 +15,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test:unit": "vitest run",
+    "test:api": "newman run docs/api/StudyHub.postman_collection.json --working-dir . -r cli,junit,htmlextra --reporter-junit-export reports/newman/newman.xml --reporter-htmlextra-export reports/newman/newman.html",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "ci": "npm run lint && npm run build"
   },
@@ -48,6 +49,8 @@
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.0.0",
     "jsdom": "^29.1.1",
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
     "vite": "^6.3.1",

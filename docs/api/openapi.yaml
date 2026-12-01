@@ -1,0 +1,485 @@
+openapi: 3.0.3
+info:
+  title: StudyHub API
+  version: 1.0.0
+  description: |
+    API REST del backend de StudyHub (Express 5 + MySQL).
+
+    - La sesion se guarda en la cookie `connect.sid` (express-session) tras `POST /api/auth/login`.
+    - Los errores de negocio responden `{ "error": "<mensaje>" }`: validacion y correo duplicado con 400,
+      credenciales invalidas con 401 y cualquier otro error con 500 (`manejadorErrores`).
+    - CORS solo admite los origenes `http://localhost:5173` y el frontend desplegado en Render.
+servers:
+  - url: http://localhost:3000
+    description: Entorno local o Docker Compose
+tags:
+  - name: Autenticacion
+  - name: Usuarios
+  - name: Cursos
+  - name: Simulacros
+  - name: Recursos
+  - name: Metadatos
+
+paths:
+  /api/auth/signup:
+    post:
+      tags: [Autenticacion]
+      summary: Registrar una cuenta desde el formulario de registro
+      operationId: registrarCuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NuevoUsuario' }
+            example: { nombre: Ana Garcia, email: ana@example.com, password: claveSegura1, universidad: ucsp }
+      responses:
+        '200':
+          description: Cuenta creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+              example: { mensaje: Registro exitoso }
+        '400':
+          description: Faltan campos, algun campo no es valido o el correo ya esta registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                faltanCampos: { value: { error: Faltan campos } }
+                emailInvalido: { value: { error: El email no tiene un formato valido } }
+                duplicado: { value: { error: Correo ya registrado } }
+        '500': { $ref: '#/components/responses/ErrorRegistro' }
+
+  /api/auth/login:
+    post:
+      tags: [Autenticacion]
+      summary: Iniciar sesion
+      description: Si las credenciales son validas guarda el usuario en la sesion y devuelve la cookie `connect.sid`.
+      operationId: iniciarSesion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credenciales' }
+            example: { email: ana.garcia@example.com, password: '1234' }
+      responses:
+        '200':
+          description: Sesion iniciada
+          headers:
+            Set-Cookie:
+              description: Cookie de sesion `connect.sid` (HttpOnly, SameSite=Lax)
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mensaje, usuario]
+                properties:
+                  mensaje: { type: string, example: Login exitoso }
+                  usuario: { $ref: '#/components/schemas/Usuario' }
+        '400':
+          description: Falta el email o la contrasena
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: Faltan campos }
+        '401':
+          description: Credenciales invalidas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: Credenciales inválidas }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /api/auth/perfil:
+    get:
+      tags: [Autenticacion]
+      summary: Obtener el usuario de la sesion actual
+      operationId: obtenerPerfil
+      security:
+        - cookieSesion: []
+      responses:
+        '200':
+          description: Usuario autenticado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [usuario]
+                properties:
+                  usuario: { $ref: '#/components/schemas/Usuario' }
+        '401':
+          description: No hay sesion activa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: No autenticado }
+
+  /api/auth/logout:
+    post:
+      tags: [Autenticacion]
+      summary: Cerrar la sesion
+      operationId: cerrarSesion
+      responses:
+        '200':
+          description: Sesion cerrada (tambien si no habia sesion)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+              example: { mensaje: Sesión cerrada }
+
+  /api/usuarios:
+    get:
+      tags: [Usuarios]
+      summary: Listar usuarios (sin contrasena)
+      operationId: listarUsuarios
+      responses:
+        '200':
+          description: Lista de usuarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Usuario' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      tags: [Usuarios]
+      summary: Registrar un usuario
+      operationId: registrarUsuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NuevoUsuario' }
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, nombre, email, universidad]
+                properties:
+                  id: { type: integer, example: 7 }
+                  nombre: { type: string }
+                  email: { type: string, format: email }
+                  universidad: { type: string }
+        '400':
+          description: Faltan campos, algun campo no es valido o el correo ya esta registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                faltanCampos: { value: { error: Faltan campos } }
+                duplicado: { value: { error: Ya existe una cuenta con ese correo electrónico } }
+        '500': { $ref: '#/components/responses/ErrorRegistro' }
+
+  /api/cursos:
+    get:
+      tags: [Cursos]
+      summary: Listar cursos
+      operationId: listarCursos
+      responses:
+        '200':
+          description: Lista de cursos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Curso' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      tags: [Cursos]
+      summary: Registrar un curso
+      operationId: registrarCurso
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre: { type: string, maxLength: 100, example: Calculo II }
+                area: { type: string, maxLength: 100, nullable: true, example: Ciencias Basicas }
+      responses:
+        '201':
+          description: Curso creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Curso' }
+        '400':
+          description: Nombre o area no validos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: El nombre es obligatorio }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /api/simulacros:
+    get:
+      tags: [Simulacros]
+      summary: Listar simulacros rendidos
+      operationId: listarSimulacros
+      responses:
+        '200':
+          description: Lista de simulacros
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Simulacro' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      tags: [Simulacros]
+      summary: Registrar un simulacro
+      operationId: registrarSimulacro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NuevoSimulacro' }
+      responses:
+        '201':
+          description: Simulacro creado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: integer, example: 4 }
+        '400':
+          description: Algun campo no es valido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: duracion debe ser un entero positivo }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /api/simulacros/puntajes/guardar:
+    post:
+      tags: [Simulacros]
+      summary: Guardar el puntaje de un intento
+      operationId: guardarPuntaje
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_usuario, id_simulacro, puntaje]
+              properties:
+                id_usuario: { type: integer, example: 1 }
+                id_simulacro: { type: integer, example: 1 }
+                puntaje: { type: number, example: 12 }
+      responses:
+        '201':
+          description: Puntaje guardado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoInsercion' }
+        '400':
+          description: Faltan ids o el puntaje no es un numero
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: El id_usuario e id_simulacro son obligatorios }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /api/simulacros/puntajes/usuario/{id}:
+    get:
+      tags: [Simulacros]
+      summary: Historial de puntajes de un usuario
+      operationId: obtenerPuntajesPorUsuario
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Puntajes del usuario
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, additionalProperties: true }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /api/recursos:
+    get:
+      tags: [Recursos]
+      summary: Listar recursos
+      operationId: listarRecursos
+      responses:
+        '200':
+          description: Lista de recursos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Recurso' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      tags: [Recursos]
+      summary: Subir un recurso
+      description: Acepta PDF, DOC, DOCX, PNG o JPG de hasta 10 MB en el campo `archivo`.
+      operationId: subirRecurso
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [titulo, id_curso, id_usuario]
+              properties:
+                titulo: { type: string }
+                descripcion: { type: string }
+                id_curso: { type: integer }
+                id_usuario: { type: integer }
+                archivo: { type: string, format: binary }
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoInsercion' }
+        '400':
+          description: Tipo de archivo no permitido o archivo vacio
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: Tipo de archivo no permitido. Solo se aceptan PDF, DOC, DOCX, PNG o JPG. }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /uploads/{archivo}:
+    get:
+      tags: [Recursos]
+      summary: Descargar un archivo subido
+      operationId: descargarArchivo
+      parameters:
+        - name: archivo
+          in: path
+          required: true
+          schema: { type: string, example: 1764550000000-123456789.pdf }
+      responses:
+        '200':
+          description: Contenido del archivo
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '404':
+          description: El archivo no existe
+
+  /rdf:
+    get:
+      tags: [Metadatos]
+      summary: Metadatos del sitio en RDF
+      operationId: obtenerRdf
+      responses:
+        '200':
+          description: Documento RDF/XML
+          content:
+            application/rdf+xml:
+              schema: { type: string }
+
+components:
+  securitySchemes:
+    cookieSesion:
+      type: apiKey
+      in: cookie
+      name: connect.sid
+
+  responses:
+    ErrorServidor:
+      description: Error no controlado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Error en el servidor }
+    ErrorRegistro:
+      description: Error no controlado al registrar
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Error al registrar usuario }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Mensaje:
+      type: object
+      required: [mensaje]
+      properties:
+        mensaje: { type: string }
+    Credenciales:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    NuevoUsuario:
+      type: object
+      required: [nombre, email, password, universidad]
+      properties:
+        nombre: { type: string, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 100 }
+        password: { type: string, format: password, maxLength: 100 }
+        universidad: { type: string, maxLength: 100 }
+    Usuario:
+      type: object
+      description: Usuario sin la contrasena
+      required: [id_usuario, nombre, email]
+      properties:
+        id_usuario: { type: integer, example: 1 }
+        nombre: { type: string, example: Ana García }
+        email: { type: string, format: email, example: ana.garcia@example.com }
+        universidad: { type: string, nullable: true, example: Universidad Nacional }
+        fecha_registro: { type: string, format: date-time }
+        ultimo_acceso: { type: string, format: date-time, nullable: true }
+    Curso:
+      type: object
+      required: [id_curso, nombre]
+      properties:
+        id_curso: { type: integer, example: 1 }
+        nombre: { type: string, example: Matemáticas I }
+        area: { type: string, nullable: true, example: Ciencias Básicas }
+    NuevoSimulacro:
+      type: object
+      required: [duracion, preguntas, id_curso, id_usuario]
+      properties:
+        duracion: { type: integer, minimum: 1, description: Minutos, example: 30 }
+        preguntas: { type: integer, minimum: 1, example: 10 }
+        puntaje: { type: integer, minimum: 0, nullable: true, example: 15 }
+        id_curso: { type: integer, minimum: 1, example: 1 }
+        id_usuario: { type: integer, minimum: 1, example: 1 }
+    Simulacro:
+      allOf:
+        - $ref: '#/components/schemas/NuevoSimulacro'
+        - type: object
+          required: [id_examen]
+          properties:
+            id_examen: { type: integer, example: 1 }
+            fecha_realizacion: { type: string, format: date-time, nullable: true }
+    Recurso:
+      type: object
+      required: [id_recurso, titulo, id_curso, id_usuario]
+      properties:
+        id_recurso: { type: integer, example: 1 }
+        titulo: { type: string }
+        descripcion: { type: string, nullable: true }
+        tipo: { type: string, nullable: true, example: APUNTE }
+        archivo: { type: string, nullable: true, example: matematicas.pdf }
+        fecha_publicacion: { type: string, format: date-time }
+        id_curso: { type: integer }
+        id_usuario: { type: integer }
+    ResultadoInsercion:
+      type: object
+      description: Resultado de la insercion devuelto por mysql2
+      properties:
+        insertId: { type: integer }
+        affectedRows: { type: integer }

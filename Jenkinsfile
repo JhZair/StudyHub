@@ -65,14 +65,20 @@ pipeline {
         }
       }
     }
-    stage('Pruebas de API (Postman/Newman)') { steps { echo 'Pendiente' } }
+    stage('Pruebas de API (Postman/Newman)') {
+      steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+          sh 'npm run test:api -- --env-var baseUrl=$API_URL'
+        }
+      }
+    }
     stage('Pruebas de rendimiento (JMeter)') { steps { echo 'Pendiente' } }
     stage('Pruebas de seguridad (OWASP ZAP)') { steps { echo 'Pendiente' } }
     stage('Gestion de issues') { steps { echo 'Commits vinculados a issues con Fix #N en GitHub Projects' } }
   }
   post {
     always {
-      junit allowEmptyResults: true, testResults: 'reports/e2e/*.xml'
+      junit allowEmptyResults: true, testResults: 'reports/e2e/*.xml, reports/newman/*.xml'
       archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
     }
     failure { script { crearIssueDeBuild() } }

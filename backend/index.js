@@ -20,6 +20,7 @@ const RecursoRepository = require('./src/recurso/RecursoRepository');
 const RecursoService = require('./src/recurso/RecursoService');
 const crearRecursoRouter = require('./src/recurso/RecursoController');
 const manejadorErrores = require('./src/shared/manejadorErrores');
+const montarDocumentacionApi = require('./src/shared/documentacionApi');
 
 const app = express();
 
@@ -73,6 +74,9 @@ const usuarioService = new UsuarioService(new UsuarioRepository(db));
 const cursoService = new CursoService(new CursoRepository(db));
 const simulacroService = new SimulacroService(new SimulacroRepository(db));
 const recursoService = new RecursoService(new RecursoRepository(db));
+
+// Documentacion OpenAPI con Swagger UI en /api-docs
+montarDocumentacionApi(app);
 
 // Rutas
 app.use('/api/cursos', require('./src/curso/CursoController')(cursoService));

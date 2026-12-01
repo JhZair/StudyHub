@@ -29,7 +29,9 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.1",
     "mysql": "^2.18.1",
-    "mysql2": "^3.14.1"
+    "mysql2": "^3.14.1",
+    "swagger-ui-express": "^5.0.1",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": "20.x"
