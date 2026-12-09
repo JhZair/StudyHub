@@ -25,7 +25,7 @@ Plataforma web donde los estudiantes universitarios practican con simulacros de 
 
 ## 1. Equipo
 
-**Nombre del equipo:** [nombre del equipo]
+**Nombre del equipo:** Equipo StudyHub
 
 | Integrante | Usuario de GitHub | Módulos a cargo |
 | :--- | :--- | :--- |
@@ -255,12 +255,12 @@ flowchart LR
 | **Construcción automática** | npm + Vite | `npm ci` en frontend y backend, lint con ESLint, `vite build` y archiva `dist/` | Implementada |
 | **Análisis estático** | SonarQube | Genera la cobertura con Jest y envía el análisis con `sonar-scanner` | Implementada |
 | **Pruebas unitarias** | Jest + Vitest | Pruebas del backend con mocks de los repositorios y del frontend con Testing Library | Implementada |
-| **Despliegue** | Docker Compose | Levanta MySQL 8, el backend (3000) y el frontend con Nginx (5173) | [actualizar] |
-| **Pruebas funcionales** | Selenium WebDriver + Jest | 29 casos de caja negra contra la app desplegada (`e2e/`) | [actualizar] |
-| **Pruebas de API** | Postman + Newman | Códigos HTTP, tiempos de respuesta y valores de negocio (`docs/api/`) | [actualizar] |
-| **Pruebas de rendimiento** | Apache JMeter | Plan `perf/StudyHub-CI.jmx` en modo consola, con reporte HTML | [actualizar] |
-| **Pruebas de seguridad** | OWASP ZAP | Escaneo baseline en Docker, con reporte HTML | [actualizar] |
-| **Gestión de issues** | GitHub Issues + Projects | Commits vinculados con `Fix #N`; si el pipeline falla, crea un issue que notifica al equipo | [actualizar] |
+| **Despliegue** | Docker Compose | Levanta MySQL 8, el backend (3000) y el frontend con Nginx (5173) | Implementada |
+| **Pruebas funcionales** | Selenium WebDriver + Jest | 29 casos de caja negra contra la app desplegada (`e2e/`) | Implementada |
+| **Pruebas de API** | Postman + Newman | Códigos HTTP, tiempos de respuesta y valores de negocio (`docs/api/`) | Implementada |
+| **Pruebas de rendimiento** | Apache JMeter | Plan `perf/StudyHub-CI.jmx` en modo consola, con reporte HTML | Implementada |
+| **Pruebas de seguridad** | OWASP ZAP | Escaneo baseline en Docker, con reporte HTML | Implementada |
+| **Gestión de issues** | GitHub Issues + Projects | Commits vinculados con `Fix #N`; si el pipeline falla, crea un issue que notifica al equipo | Implementada |
 
 > Los reportes de cada ejecución se archivan en Jenkins como artefactos.
 
@@ -309,4 +309,4 @@ cd e2e && npm test             # funcionales (Selenium), con la app levantada
   * **Mejoras y refactorizaciones:** `code smell`
   * **Correcciones:** `bug`, `vulnerability`
 * **Trazabilidad:** Cada commit termina con `Fix #N` y cierra su issue al integrarse en `main`.
-* **Releases:** `v1.0.0`
+* **Releases:** [v1.0.0](https://github.com/JhZair/StudyHub/releases/tag/v1.0.0)
