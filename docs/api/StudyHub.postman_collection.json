@@ -1,0 +1,1349 @@
+{
+  "info": {
+    "name": "StudyHub API",
+    "description": "Pruebas de la API de StudyHub para Newman. Cada peticion valida el codigo HTTP, el tiempo de respuesta (< 1000 ms) y los valores de negocio. Ejecutar en orden: las peticiones comparten el correo y la sesion creados al inicio.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "password",
+      "value": "claveSegura1"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('responde en menos de 1000 ms', () => pm.expect(pm.response.responseTime).to.be.below(1000));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticacion",
+      "item": [
+        {
+          "name": "Registrar cuenta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sufijo = Date.now() + '.' + Math.floor(Math.random() * 1e6);",
+                  "      pm.collectionVariables.set('email', 'newman.' + sufijo + '@example.com');",
+                  "      pm.collectionVariables.set('emailUsuarios', 'newman.usuarios.' + sufijo + '@example.com');",
+                  "      pm.collectionVariables.set('nombreCurso', 'Curso Newman ' + sufijo);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      pm.test('confirma el registro', () => pm.expect(pm.response.json().mensaje).to.eql('Registro exitoso'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario Newman\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"universidad\": \"ucsp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registrar cuenta con email duplicado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "      pm.test('el error es \"Correo ya registrado\"', () => pm.expect(pm.response.json().error).to.eql('Correo ya registrado'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario Newman\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"universidad\": \"ucsp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registrar cuenta con email invalido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "      pm.test('el error es \"El email no tiene un formato valido\"', () => pm.expect(pm.response.json().error).to.eql('El email no tiene un formato valido'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario Newman\",\n  \"email\": \"sin-arroba\",\n  \"password\": \"{{password}}\",\n  \"universidad\": \"ucsp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registrar cuenta sin campos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "      pm.test('el error es \"Faltan campos\"', () => pm.expect(pm.response.json().error).to.eql('Faltan campos'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario Newman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login correcto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      const cuerpo = pm.response.json();",
+                  "      pm.test('el mensaje es Login exitoso', () => pm.expect(cuerpo.mensaje).to.eql('Login exitoso'));",
+                  "      pm.test('devuelve usuario.email del usuario registrado', () => pm.expect(cuerpo.usuario.email).to.eql(pm.collectionVariables.get('email')));",
+                  "      pm.test('no expone la contrasena', () => pm.expect(cuerpo.usuario).to.not.have.property('password'));",
+                  "      pm.test('crea la cookie de sesion connect.sid', () => pm.expect(pm.cookies.has('connect.sid')).to.be.true);",
+                  "      pm.collectionVariables.set('idUsuario', cuerpo.usuario.id_usuario);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login con contrasena incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                  "      pm.test('el error es \"Credenciales inválidas\"', () => pm.expect(pm.response.json().error).to.eql('Credenciales inválidas'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login sin campos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "      pm.test('el error es \"Faltan campos\"', () => pm.expect(pm.response.json().error).to.eql('Faltan campos'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Perfil con sesion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      pm.test('devuelve el usuario de la sesion', () => {",
+                  "        const { usuario } = pm.response.json();",
+                  "        pm.expect(usuario.email).to.eql(pm.collectionVariables.get('email'));",
+                  "        pm.expect(usuario.id_usuario).to.eql(pm.collectionVariables.get('idUsuario'));",
+                  "      });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "perfil"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cerrar sesion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      pm.test('confirma el cierre', () => pm.expect(pm.response.json().mensaje).to.eql('Sesión cerrada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Perfil sin sesion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                  "      pm.test('el error es \"No autenticado\"', () => pm.expect(pm.response.json().error).to.eql('No autenticado'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "perfil"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuarios",
+      "item": [
+        {
+          "name": "Listar usuarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      const usuarios = pm.response.json();",
+                  "      pm.test('devuelve una lista que incluye al usuario registrado', () => {",
+                  "        pm.expect(usuarios).to.be.an('array');",
+                  "        pm.expect(usuarios.map((u) => u.email)).to.include(pm.collectionVariables.get('email'));",
+                  "      });",
+                  "      pm.test('ningun usuario expone la contrasena', () => usuarios.forEach((u) => pm.expect(u).to.not.have.property('password')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "      const usuario = pm.response.json();",
+                  "      pm.test('devuelve el usuario creado con su id', () => {",
+                  "        pm.expect(usuario.id).to.be.a('number');",
+                  "        pm.expect(usuario.email).to.eql(pm.collectionVariables.get('emailUsuarios'));",
+                  "        pm.expect(usuario.universidad).to.eql('ucsp');",
+                  "      });",
+                  "      pm.test('no expone la contrasena', () => pm.expect(usuario).to.not.have.property('password'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario Newman\",\n  \"email\": \"{{emailUsuarios}}\",\n  \"password\": \"{{password}}\",\n  \"universidad\": \"ucsp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registrar usuario con email duplicado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "      pm.test('el error es \"Ya existe una cuenta con ese correo electrónico\"', () => pm.expect(pm.response.json().error).to.eql('Ya existe una cuenta con ese correo electrónico'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario Newman\",\n  \"email\": \"{{emailUsuarios}}\",\n  \"password\": \"{{password}}\",\n  \"universidad\": \"ucsp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cursos",
+      "item": [
+        {
+          "name": "Listar cursos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      const cursos = pm.response.json();",
+                  "      pm.test('incluye los cursos del seed', () => pm.expect(cursos.map((c) => c.nombre)).to.include('Matemáticas I'));",
+                  "      pm.test('cada curso tiene id_curso y nombre', () => cursos.forEach((c) => {",
+                  "        pm.expect(c.id_curso).to.be.a('number');",
+                  "        pm.expect(c.nombre).to.be.a('string');",
+                  "      }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cursos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cursos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar curso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "      const curso = pm.response.json();",
+                  "      pm.test('devuelve el curso creado', () => {",
+                  "        pm.expect(curso.id_curso).to.be.a('number');",
+                  "        pm.expect(curso.nombre).to.eql(pm.collectionVariables.get('nombreCurso'));",
+                  "        pm.expect(curso.area).to.eql('Pruebas');",
+                  "      });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cursos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cursos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{nombreCurso}}\",\n  \"area\": \"Pruebas\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registrar curso duplicado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "      pm.test('el error es \"Ya existe un curso con ese nombre\"', () => pm.expect(pm.response.json().error).to.eql('Ya existe un curso con ese nombre'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cursos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cursos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{nombreCurso}}\",\n  \"area\": \"Pruebas\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registrar curso sin nombre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "      pm.test('el error es \"El nombre es obligatorio\"', () => pm.expect(pm.response.json().error).to.eql('El nombre es obligatorio'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cursos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cursos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"area\": \"Pruebas\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Simulacros",
+      "item": [
+        {
+          "name": "Listar simulacros",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      const simulacros = pm.response.json();",
+                  "      pm.test('devuelve simulacros con id_examen, duracion y preguntas', () => {",
+                  "        pm.expect(simulacros).to.be.an('array').that.is.not.empty;",
+                  "        simulacros.forEach((s) => {",
+                  "          pm.expect(s.id_examen).to.be.a('number');",
+                  "          pm.expect(s.duracion).to.be.above(0);",
+                  "          pm.expect(s.preguntas).to.be.above(0);",
+                  "        });",
+                  "      });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulacros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "simulacros"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar simulacro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "      pm.test('devuelve el id del simulacro', () => pm.expect(pm.response.json().id).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulacros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "simulacros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"duracion\": 30,\n  \"preguntas\": 10,\n  \"puntaje\": 15,\n  \"id_curso\": 1,\n  \"id_usuario\": {{idUsuario}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registrar simulacro con duracion invalida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "      pm.test('el error es \"duracion debe ser un entero positivo\"', () => pm.expect(pm.response.json().error).to.eql('duracion debe ser un entero positivo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulacros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "simulacros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"duracion\": 0,\n  \"preguntas\": 10,\n  \"id_curso\": 1,\n  \"id_usuario\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Guardar puntaje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "      const intento = pm.response.json();",
+                  "      pm.test('guarda un intento del usuario con el puntaje enviado', () => {",
+                  "        pm.expect(intento.id_examen).to.be.a('number');",
+                  "        pm.expect(intento.id_usuario).to.eql(pm.collectionVariables.get('idUsuario'));",
+                  "        pm.expect(intento.puntaje).to.eql(12);",
+                  "        pm.expect(intento.id_curso).to.eql(1);",
+                  "      });",
+                  "      pm.collectionVariables.set('idIntento', intento.id_examen);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulacros/puntajes/guardar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "simulacros",
+                "puntajes",
+                "guardar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_usuario\": {{idUsuario}},\n  \"id_simulacro\": 1,\n  \"puntaje\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Guardar puntaje de un simulacro inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                  "      pm.test('el error es \"El simulacro no existe\"', () => pm.expect(pm.response.json().error).to.eql('El simulacro no existe'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulacros/puntajes/guardar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "simulacros",
+                "puntajes",
+                "guardar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_usuario\": {{idUsuario}},\n  \"id_simulacro\": 999999,\n  \"puntaje\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Guardar puntaje sin ids",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "      pm.test('el error es \"El id_usuario e id_simulacro son obligatorios\"', () => pm.expect(pm.response.json().error).to.eql('El id_usuario e id_simulacro son obligatorios'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulacros/puntajes/guardar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "simulacros",
+                "puntajes",
+                "guardar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"puntaje\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Puntajes por usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      const puntajes = pm.response.json();",
+                  "      pm.test('incluye el intento guardado con el nombre del curso', () => {",
+                  "        const intento = puntajes.find((p) => p.id_examen === pm.collectionVariables.get('idIntento'));",
+                  "        pm.expect(intento).to.include({ puntaje: 12, nombre_curso: 'Matemáticas I' });",
+                  "      });",
+                  "      pm.test('todos los intentos son del usuario', () => puntajes.forEach((p) => pm.expect(p.id_usuario).to.eql(pm.collectionVariables.get('idUsuario'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulacros/puntajes/usuario/{{idUsuario}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "simulacros",
+                "puntajes",
+                "usuario",
+                "{{idUsuario}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recursos",
+      "item": [
+        {
+          "name": "Listar recursos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      const recursos = pm.response.json();",
+                  "      pm.test('devuelve recursos con titulo e id_curso', () => {",
+                  "        pm.expect(recursos).to.be.an('array').that.is.not.empty;",
+                  "        recursos.forEach((r) => {",
+                  "          pm.expect(r.titulo).to.be.a('string');",
+                  "          pm.expect(r.id_curso).to.be.a('number');",
+                  "        });",
+                  "      });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recursos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recursos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subir recurso PDF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "      pm.test('devuelve el id del recurso creado', () => pm.expect(pm.response.json().insertId).to.be.a('number'));",
+                  "      pm.collectionVariables.set('idRecurso', pm.response.json().insertId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recursos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recursos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "titulo",
+                  "value": "Recurso Newman",
+                  "type": "text"
+                },
+                {
+                  "key": "descripcion",
+                  "value": "Subido por la coleccion de Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "id_curso",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "id_usuario",
+                  "value": "{{idUsuario}}",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "e2e/fixtures/prueba.pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recurso subido en la lista",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      const recurso = pm.response.json().find((r) => r.id_recurso === pm.collectionVariables.get('idRecurso'));",
+                  "      pm.test('aparece con su titulo, usuario y la ruta del archivo', () => {",
+                  "        pm.expect(recurso).to.include({ titulo: 'Recurso Newman', id_usuario: pm.collectionVariables.get('idUsuario') });",
+                  "        pm.expect(recurso.archivo).to.match(/^\\/uploads\\/.+\\.pdf$/);",
+                  "      });",
+                  "      pm.collectionVariables.set('archivoSubido', recurso.archivo.replace('/uploads/', ''));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recursos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recursos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Descargar archivo subido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      pm.test('devuelve el PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/uploads/{{archivoSubido}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "uploads",
+                "{{archivoSubido}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subir recurso con tipo no permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "      pm.test('el error es \"Tipo de archivo no permitido. Solo se aceptan PDF, DOC, DOCX, PNG o JPG.\"', () => pm.expect(pm.response.json().error).to.eql('Tipo de archivo no permitido. Solo se aceptan PDF, DOC, DOCX, PNG o JPG.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recursos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recursos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "titulo",
+                  "value": "Recurso Newman",
+                  "type": "text"
+                },
+                {
+                  "key": "id_curso",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "id_usuario",
+                  "value": "{{idUsuario}}",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "e2e/fixtures/nota.txt"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Metadatos y documentacion",
+      "item": [
+        {
+          "name": "Metadatos RDF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      pm.test('es RDF/XML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/rdf+xml'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rdf"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Especificacion OpenAPI",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "      const especificacion = pm.response.json();",
+                  "      pm.test('es OpenAPI 3 y documenta el login', () => {",
+                  "        pm.expect(especificacion.openapi).to.match(/^3\\./);",
+                  "        pm.expect(especificacion.paths).to.have.property('/api/auth/login');",
+                  "      });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-docs/openapi.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api-docs",
+                "openapi.json"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

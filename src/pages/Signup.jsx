@@ -18,7 +18,7 @@ const Signup = () => {
     script.src = '/js/three-scene.js';
     script.async = true;
     document.body.appendChild(script);
-    return () => { document.body.removeChild(script); }
+    return () => { script.remove(); }
   }, []);
 
   const handleSubmit = async (e) => {
@@ -28,7 +28,7 @@ const Signup = () => {
       return;
     }
     try {
-    const res = await fetch('https://studyhubbackend-vdyi.onrender.com/api/auth/signup', {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre, email, password, universidad: 'ucsp' }),
@@ -54,7 +54,7 @@ const Signup = () => {
           <div className="divider"></div>
           <div className="form-toggle">
             <a href="/login" className="toggle-btn">Iniciar Sesión</a>
-            <button className="toggle-btn active">Registrarse</button>
+            <button type="button" className="toggle-btn active">Registrarse</button>
           </div>
           <form className="form" onSubmit={handleSubmit}>
             <div className="input-group">
@@ -65,15 +65,25 @@ const Signup = () => {
             </div>
             <div className="input-group">
               <input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Contraseña" required />
-              <span className="toggle-password" onClick={() => setShowPassword(!showPassword)}>
+              <button
+                type="button"
+                className="toggle-password"
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                onClick={() => setShowPassword(!showPassword)}
+              >
                 <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
-              </span>
+              </button>
             </div>
             <div className="input-group">
               <input type={showConfirmPassword ? 'text' : 'password'} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirmar Contraseña" required />
-              <span className="toggle-password" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+              <button
+                type="button"
+                className="toggle-password"
+                aria-label={showConfirmPassword ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'}
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              >
                 <i className={`fas ${showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
-              </span>
+              </button>
             </div>
             <button type="submit" className="submit-btn">Registrarse</button>
             {error && <p style={{ color: 'red' }}>{error}</p>}

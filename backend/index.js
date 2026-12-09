@@ -1,26 +1,51 @@
 const express = require('express');
 const session = require('express-session');
 const cors = require('cors');
+const helmet = require('helmet');
 require('dotenv').config();
-const path = require('path');
-const fs = require('fs');
-const db = require('./db'); // 👉 nuevo: importamos el pool
+
+// 1. Usar prefijo node: en módulos nativos (SonarQube S7772)
+const path = require('node:path');
+const fs = require('node:fs');
+
+const db = require('./src/config/database');
+
+const UsuarioRepository = require('./src/usuario/UsuarioRepository');
+const UsuarioService = require('./src/usuario/UsuarioService');
+const CursoRepository = require('./src/curso/CursoRepository');
+const CursoService = require('./src/curso/CursoService');
+const SimulacroRepository = require('./src/simulacro/SimulacroRepository');
+const SimulacroService = require('./src/simulacro/SimulacroService');
+const RecursoRepository = require('./src/recurso/RecursoRepository');
+const RecursoService = require('./src/recurso/RecursoService');
+const crearRecursoRouter = require('./src/recurso/RecursoController');
+const manejadorErrores = require('./src/shared/manejadorErrores');
+const montarDocumentacionApi = require('./src/shared/documentacionApi');
 
 const app = express();
 
-const allowedOrigins = [
+app.disable('x-powered-by');
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
+
+// 2. Usar Set para optimizar la verificación de orígenes (SonarQube S7776)
+const allowedOrigins = new Set([
   'http://localhost:5173',
   'https://studyhubfrontend-5pmm.onrender.com'
-];
+]);
 
 if (!fs.existsSync('uploads')) {
   fs.mkdirSync('uploads');
 }
 
+app.use('/uploads', express.static('uploads'));
+
+// 3. Verificación O(1) con Set.has()
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, origin || '*');
+    if (!origin || allowedOrigins.has(origin)) {
+      callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
     }
@@ -34,27 +59,32 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use(session({
-  secret: 'mi-secreto-super-simple',
+  secret: process.env.SESSION_SECRET || 'secreto_por_defecto_desarrollo',
   resave: false,
   saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production'
+  }
 }));
 
-// Middleware para inyectar la db en cada request
-app.use((req, res, next) => {
-  req.db = db;
-  next();
-});
+// Instanciamiento de capas
+const usuarioService = new UsuarioService(new UsuarioRepository(db));
+const cursoService = new CursoService(new CursoRepository(db));
+const simulacroService = new SimulacroService(new SimulacroRepository(db));
+const recursoService = new RecursoService(new RecursoRepository(db));
+
+// Documentacion OpenAPI con Swagger UI en /api-docs
+montarDocumentacionApi(app);
 
 // Rutas
-app.use('/api/cursos', require('./routes/cursos'));
-app.use('/api/usuarios', require('./routes/usuarios'));
-app.use('/api/recursos', require('./routes/recursos'));
-app.use('/api/simulacros', require('./routes/simulacros'));
-app.use('/api/ranking', require('./routes/ranking'));
-app.use('/api/auth', require('./routes/auth'));
-app.use('/uploads', express.static('uploads'));
+app.use('/api/cursos', require('./src/curso/CursoController')(cursoService));
+app.use('/api/usuarios', require('./src/usuario/UsuarioController')(usuarioService));
+app.use('/api/recursos', crearRecursoRouter(recursoService));
+app.use('/api/simulacros', require('./src/simulacro/SimulacroController')(simulacroService));
+app.use('/api/auth', require('./src/usuario/AuthController')(usuarioService));
 
-// Servir metadata.rdf
 app.get('/rdf', (req, res) => {
   const filePath = path.join(__dirname, 'static', 'metadata.rdf');
   res.sendFile(filePath, {
@@ -64,7 +94,8 @@ app.get('/rdf', (req, res) => {
   });
 });
 
-// Puerto
+app.use(manejadorErrores);
+
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
